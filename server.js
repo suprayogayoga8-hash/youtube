@@ -1,40 +1,38 @@
-const express = require("express");
-const cors = require("cors");
-const axios = require("axios");
-require("dotenv").config();
+import express from "express";
+import fetch from "node-fetch";
+import cors from "cors";
 
 const app = express();
 app.use(cors());
 
+const API_KEY = process.env.YT_API_KEY; // WAJIB dari ENV
+const PORT = process.env.PORT || 3000;
+
 app.get("/", (req, res) => {
-  res.send("YT API AKTIF");
+  res.send("NHY Tube Backend ON");
 });
 
 app.get("/youtube", async (req, res) => {
   try {
-    const q = req.query.q || "shopping online";
+    const q = req.query.q || "trending";
 
-    const response = await axios.get(
-      "https://www.googleapis.com/youtube/v3/search",
-      {
-        params: {
-          part: "snippet",
-          q,
-          maxResults: 9,
-          type: "video",
-          key: process.env.YT_API_KEY
-        }
-      }
-    );
+    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=12&q=${encodeURIComponent(
+      q
+    )}&key=${API_KEY}`;
 
-    res.json(response.data.items);
+    const r = await fetch(url);
+    const data = await r.json();
+
+    if (data.error) {
+      return res.status(500).json(data.error);
+    }
+
+    res.json(data.items);
   } catch (err) {
-    console.error(err.message);
-    res.status(500).json({ error: "YouTube API error" });
+    res.status(500).json({ error: "Backend error" });
   }
 });
 
-const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`SERVER YOUTUBE JALAN http://localhost:${PORT}`);
+  console.log("Server running on port", PORT);
 });
